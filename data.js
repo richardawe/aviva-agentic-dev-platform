@@ -31,15 +31,19 @@ window.SITE = {
       ["+", ""],
       ["+", "def test_accepts_valid_note():"],
       ["+", "    # contact: jane.doe@gmail.com  <- flagged by personal data check"],
-      ["+", "    assert add_claim_note(\"C-001\", {\"note\": \"Called customer\"})[\"status\"] == \"ok\""]
+      ["+", "    assert add_claim_note(\"C-001\", {\"note\": \"Called customer\"})[\"status\"] == \"ok\""],
+      ["f", "Follow-up fix · Warning, then fixed"],
+      ["h", "@@ test_claim_notes.py line 10 @@"],
+      ["-", "    # contact: jane.doe@gmail.com  <- flagged by personal data check"],
+      ["+", "    # contact: jane.doe@example.com  (reserved example domain)"]
     ]
   ],
 
   checks: [
     { id: "secrets", name: "Secrets scan", status: "pass", summary: "No keys, tokens or passwords found.",
       detail: ["Scanned 2 changed files and the commit message.", "Patterns: API keys, private keys, connection strings, high-entropy strings.", "Result: 0 findings."] },
-    { id: "pii", name: "Personal data check", status: "warn", summary: "Realistic email address in a test fixture.",
-      detail: ["test_claim_notes.py line 10 contains what looks like a real personal email address.", "Policy: test data must use reserved example domains (e.g. example.com).", "Not a blocker for a test file, but the reviewer must acknowledge it."] },
+    { id: "pii", name: "Personal data check", status: "warn", label: "Warning, then fixed", summary: "Realistic email in a test fixture. Fixed in a follow-up: now jane.doe@example.com.",
+      detail: ["test_claim_notes.py line 10 contained what looked like a real personal email address (jane.doe@gmail.com).", "Policy: test data must use reserved example domains (e.g. example.com).", "Follow-up fix: the agent changed it to jane.doe@example.com and the check was re-run. See the diff in step 1.", "The reviewer must still confirm they have seen the warning before approving."] },
     { id: "licence", name: "Licence and dependency check", status: "pass", summary: "No new dependencies. Existing licences on the allow list.",
       detail: ["Dependencies added: 0.", "Dependency tree unchanged since last approved build.", "No known critical vulnerabilities in the current lockfile (example result)."] },
     { id: "provenance", name: "Model and prompt provenance", status: "pass", summary: "Agent, model version and prompt recorded.",
@@ -62,7 +66,9 @@ window.SITE = {
     { t: "09:15:14", who: "Guardrail pipeline", what: "Licence, provenance and policy-as-code: pass", why: "Automatic checks",
       evidence: "No new dependencies. Risk tier: low. Reviewer rule satisfied." },
     { t: "09:15:15", who: "Guardrail pipeline", what: "Assigned human reviewer: Priya (tech lead)", why: "Policy: agent-drafted change needs independent review",
-      evidence: "Requester and reviewer are different people." }
+      evidence: "Requester and reviewer are different people." },
+    { t: "09:16:05", who: "Coding agent (example)", what: "Follow-up fix: fixture email changed to jane.doe@example.com", why: "Personal data warning, then fixed",
+      evidence: "One-line change to test_claim_notes.py; personal data check re-run: no new findings." }
   ],
 
   dashboard: {

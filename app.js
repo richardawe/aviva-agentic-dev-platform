@@ -46,7 +46,8 @@
   $$("[data-goto]").forEach(function (b) {
     b.addEventListener("click", function () {
       var i = stepNames.indexOf(b.getAttribute("data-goto"));
-      selectStep(i); stepTabs[i].focus();
+      selectStep(i); stepTabs[i].focus({ preventScroll: true });
+      $(".stepper").scrollIntoView({ block: "start" });
     });
   });
 
@@ -54,6 +55,7 @@
   var fileTabs = $$(".file-tabs [role=tab]");
   tablist(fileTabs, function (i) {
     $("#diff").innerHTML = S.diffs[i].map(function (l) {
+      if (l[0] === "f") return '<span class="fixnote">' + esc(l[1]) + "</span>";
       var cls = l[0] === "+" ? "add" : l[0] === "-" ? "del" : l[0] === "h" ? "hunk" : "";
       var sign = l[0] === "h" ? "" : l[0] + " ";
       return '<span class="' + cls + '">' + esc(sign + l[1]) + "</span>";
@@ -86,7 +88,7 @@
       btn.innerHTML =
         '<span class="badge" aria-hidden="true">' + (shown ? ICON[status] : "") + "</span>" +
         '<span class="cname">' + esc(c.name) + "</span>" +
-        '<span class="cstatus">' + (shown ? LABEL[status] : "Running…") + "</span>" +
+        '<span class="cstatus">' + (shown ? esc(st.label || LABEL[status]) : "Running…") + "</span>" +
         '<span class="csum">' + (shown ? esc(st.summary) : "") + "</span>";
       var d = el("div", { class: "check-detail", id: "chk-" + c.id, hidden: "" },
         "<ul>" + c.detail.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>");
@@ -123,13 +125,19 @@
     }, 280);
   }
 
-  function nowStamp() { var d = new Date(); return [d.getHours(), d.getMinutes(), d.getSeconds()].map(function (x) { return String(x).padStart(2, "0"); }).join(":"); }
+  // Demo clock: decisions are logged in story time (from 09:41:00), never the real current time.
+  var storyClock = 9 * 3600 + 41 * 60;
+  function clockStamp(sec) { return [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60].map(function (x) { return String(x).padStart(2, "0"); }).join(":"); }
+  function syncApprove() { $("#btn-approve").disabled = !!state.decision || !$("#ack-pii").checked; }
+  $("#ack-pii").addEventListener("change", syncApprove);
 
   function decide(kind) {
     state.decision = kind;
-    state.note = $("#review-note").value.trim() || (kind === "approved" ? "Logic reviewed; fixture email to be replaced with example.com." : "Fixture uses realistic personal data; redo with example.com.");
-    state.time = nowStamp();
-    $("#btn-approve").disabled = true; $("#btn-reject").disabled = true; $("#review-note").disabled = true;
+    state.note = $("#review-note").value.trim() || (kind === "approved" ? "Logic reviewed; personal-data warning seen and fixed (example.com)." : "Not ready to merge; returned to the agent.");
+    state.time = clockStamp(storyClock);
+    state.time2 = clockStamp(storyClock + 12);
+    storyClock += 180;
+    $("#btn-approve").disabled = true; $("#btn-reject").disabled = true; $("#review-note").disabled = true; $("#ack-pii").disabled = true;
     $("#btn-reset").hidden = false;
     $("#decision").innerHTML = (kind === "approved" ? "✓ Approved and merged." : "✕ Rejected. Returned to the agent with the reason.") +
       ' <button class="link" data-goto-audit>View audit trail →</button>';
@@ -140,7 +148,8 @@
   $("#btn-reject").addEventListener("click", function () { decide("rejected"); });
   $("#btn-reset").addEventListener("click", function () {
     state.decision = null; state.note = ""; state.time = null;
-    $("#btn-approve").disabled = false; $("#btn-reject").disabled = false; $("#review-note").disabled = false; $("#review-note").value = "";
+    $("#btn-reject").disabled = false; $("#review-note").disabled = false; $("#review-note").value = "";
+    $("#ack-pii").disabled = false; $("#ack-pii").checked = false; syncApprove();
     $("#btn-reset").hidden = true; $("#decision").textContent = "";
     renderChecks(S.checks.length);
   });
@@ -152,8 +161,8 @@
     if (state.decision) {
       list.push({ t: state.time, who: "Priya (tech lead)", what: state.decision === "approved" ? "Approved change; acknowledged personal data warning" : "Rejected change",
         why: state.note, evidence: "Reviewer is independent of requester. Decision signed with reviewer identity (example)." });
-      if (state.decision === "approved") list.push({ t: state.time, who: "Merge service", what: "Merged to main", why: "All required checks satisfied", evidence: "Commit linked to request, checks, reviewer and reason." });
-      else list.push({ t: state.time, who: "Guardrail pipeline", what: "Change blocked; returned to agent with reason", why: "Reviewer rejected", evidence: "Nothing merged. Reason sent back to the requester and agent." });
+      if (state.decision === "approved") list.push({ t: state.time2, who: "Merge service", what: "Merged to main", why: "All required checks satisfied", evidence: "Commit linked to request, checks, reviewer and reason." });
+      else list.push({ t: state.time2, who: "Guardrail pipeline", what: "Change blocked; returned to agent with reason", why: "Reviewer rejected", evidence: "Nothing merged. Reason sent back to the requester and agent." });
     } else {
       list.push({ t: "—", who: "Priya (tech lead)", what: "Awaiting human review", why: "Go to step 2 to approve or reject", evidence: "No merge is possible until a named human decides.", pending: true });
     }

@@ -87,6 +87,7 @@
     <!-- Step 2 -->
     <div class="panel" role="tabpanel" id="panel-guardrails" aria-labelledby="tab-guardrails" hidden>
       <div class="guard-summary" id="guard-summary" aria-live="polite"></div>
+      <div class="guard-grid">
       <ul class="checks" id="checks"></ul>
       <div class="card review" id="review">
         <h3>Mandatory human review</h3>
@@ -94,12 +95,15 @@
         <label class="field">Reason for decision (recorded in the audit trail)
           <input id="review-note" type="text" maxlength="140" placeholder="e.g. Fixture email replaced with example.com; logic reviewed">
         </label>
+        <label class="ack"><input type="checkbox" id="ack-pii"> I have seen the personal-data warning</label>
         <div class="btn-row">
-          <button class="btn approve" id="btn-approve">Approve &amp; merge</button>
+          <button class="btn approve" id="btn-approve" disabled aria-describedby="ack-hint">Approve &amp; merge</button>
           <button class="btn reject" id="btn-reject">Reject</button>
           <button class="btn ghost" id="btn-reset" hidden>Reset demo</button>
         </div>
+        <p class="muted small" id="ack-hint">Approve unlocks once the personal-data warning is acknowledged.</p>
         <p class="decision" id="decision" aria-live="polite"></p>
+      </div>
       </div>
     </div>
 
@@ -268,7 +272,8 @@
 <footer class="site-footer">
   <div class="wrap">
     <p><strong>An unofficial concept by Richard Awe.</strong> Built from public information only. Not affiliated with Aviva. All numbers are example data.</p>
-    <p class="muted">Richard Awe is Product Owner at Fitch Ratings and builds his own products at 3D7 Technologies. Source: <a href="https://github.com/richardawe/aviva-agentic-dev-platform">github.com/richardawe/aviva-agentic-dev-platform</a></p>
+    <p class="muted">Richard Awe is Product Owner at Fitch Ratings and builds his own products at 3D7 Technologies.</p>
+    <p class="muted">This pack: <a href="https://github.com/richardawe/aviva-agentic-dev-platform">github.com/richardawe/aviva-agentic-dev-platform</a></p>
   </div>
 </footer>
 
